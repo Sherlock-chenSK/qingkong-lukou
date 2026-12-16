@@ -1,0 +1,42 @@
+name: Deploy Sunny Crossing to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch and verify the published edition
+        run: |
+          mkdir -p site
+          curl --fail --silent --show-error --retry 3 --max-time 120 \
+            https://qingkong-lukou.pages.dev/ --output site/index.html
+          echo '855f5f8c388594f9e031421281a5ab2accb0550f3ecca5e7ab48aaaf32ba1234  site/index.html' |
+            sha256sum --check
+      - name: Upload the verified site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
